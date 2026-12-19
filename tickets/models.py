@@ -446,6 +446,48 @@ class Ticket(models.Model):
         return f"{self.ticket_number or self.id} - {self.title} - {self.get_status_display()}"
     
     # ============================================
+    # SLA DYNAMIC CALCULATION (NEW)
+    # ============================================
+    def get_sla_status(self):
+        """
+        Calculates the SLA status dynamically for Response and Resolution.
+        Returns: 'Met', 'Breached', or 'Active'
+        """
+        if not self.sla:
+            return {'response_status': 'N/A', 'resolution_status': 'N/A'}
+
+        now = timezone.now()
+
+        # 1. RESPONSE SLA
+        if self.first_response_at:
+            if self.first_response_at <= self.sla_response_deadline:
+                response_status = 'Met'
+            else:
+                response_status = 'Breached'
+        else:
+            if now > self.sla_response_deadline:
+                response_status = 'Breached'
+            else:
+                response_status = 'Active'
+
+        # 2. RESOLUTION SLA
+        if self.resolved_at:
+            if self.resolved_at <= self.sla_resolution_deadline:
+                resolution_status = 'Met'
+            else:
+                resolution_status = 'Breached'
+        else:
+            if now > self.sla_resolution_deadline:
+                resolution_status = 'Breached'
+            else:
+                resolution_status = 'Active'
+
+        return {
+            'response_status': response_status,
+            'resolution_status': resolution_status,
+        }
+
+    # ============================================
     # TICKET NUMBER GENERATION
     # ============================================
     def generate_ticket_number(self):
@@ -647,7 +689,6 @@ class Ticket(models.Model):
         Uses: Availability → Skill-Based → Least Busy
         """
         from django.contrib.auth.models import User
-        from .models import AgentAvailability, AgentSkill
         
         # Step 1: Get all agents who can take tickets
         available_agents = AgentAvailability.objects.filter(
@@ -975,7 +1016,7 @@ class ReportSchedule(models.Model):
 
 
 # ============================================
-# 13) TicketAttachment Model (FIXED)
+# 13) TicketAttachment Model
 # ============================================
 class TicketAttachment(models.Model):
     """
@@ -1039,3 +1080,21 @@ class TicketAttachment(models.Model):
             return f"{self.file_size / 1024:.1f} KB"
         else:
             return f"{self.file_size / (1024 * 1024):.1f} MB"
+
+        
+class UserProfile(models.Model):
+    user = models.OneToOneField(
+        'auth.User', 
+        on_delete=models.CASCADE, 
+        related_name='profile'
+    )
+    department = models.ForeignKey(
+        Department, 
+        on_delete=models.SET_NULL, 
+        null=True, 
+        blank=True,
+        related_name='employees'
+    )
+
+    def __str__(self):
+        return f"{self.user.username} - {self.department.name if self.department else 'No Dept'}"

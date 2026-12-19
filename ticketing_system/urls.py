@@ -1,5 +1,7 @@
 from django.contrib import admin
 from django.urls import path, include
+from django.conf import settings
+from django.conf.urls.static import static
 
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import (
@@ -93,3 +95,9 @@ urlpatterns = [
     # Get filter options (statuses, priorities, agents)
     path('api/tickets/filter-options/', TicketViewSet.as_view({'get': 'filter_options'}), name='filter_options'),
 ]
+
+# ============================================
+# SERVE MEDIA FILES (For Attachments)
+# ============================================
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

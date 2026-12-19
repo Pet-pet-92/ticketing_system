@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { useNavigate, Link } from 'react-router-dom';
 
 const LoginPage = () => {
@@ -17,6 +18,9 @@ const LoginPage = () => {
         
         const result = await login(username, password);
         setLoading(false);
+        
+        //  SECURITY FIX: Clear the password from state immediately after submission
+        setPassword('');
         
         if (result.success) {
             navigate('/dashboard');
@@ -72,6 +76,7 @@ const LoginPage = () => {
                             value={username}
                             onChange={(e) => setUsername(e.target.value)}
                             required
+                            autoComplete="username" // ✅ Helps password managers
                             style={{
                                 width: '100%',
                                 padding: '10px 12px',
@@ -93,6 +98,7 @@ const LoginPage = () => {
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             required
+                            autoComplete="current-password" // ✅ Helps password managers
                             style={{
                                 width: '100%',
                                 padding: '10px 12px',
@@ -125,7 +131,6 @@ const LoginPage = () => {
                     </button>
                 </form>
 
-                {/* ✅ REGISTER LINK (ADD THIS) */}
                 <p style={{ textAlign: 'center', marginTop: '16px', fontSize: '14px', color: '#6b7280' }}>
                     Don't have an account?{' '}
                     <Link to="/register" style={{ color: '#2563eb', textDecoration: 'none' }}>

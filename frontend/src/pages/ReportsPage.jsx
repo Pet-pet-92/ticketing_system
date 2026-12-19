@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import * as XLSX from 'xlsx';
 import api from '../api/axios';
+import { useTheme } from '../context/ThemeContext'; // <-- Added Theme Import
 
 const ReportsPage = () => {
+    const { colors } = useTheme(); // <-- Get Theme Colors
     const [reportType, setReportType] = useState('performance');
     const [reportData, setReportData] = useState(null);
     const [loading, setLoading] = useState(false);
@@ -166,31 +168,45 @@ const ReportsPage = () => {
         XLSX.writeFile(wb, `${sheetName}_${new Date().toISOString().split('T')[0]}.xlsx`);
     };
 
+    // ============================================
+    // DYNAMIC STYLES
+    // ============================================
     const thStyle = {
         padding: '12px 16px',
         textAlign: 'left',
         fontSize: '12px',
         fontWeight: '600',
-        color: '#6b7280',
+        color: colors.textMuted,
         textTransform: 'uppercase',
-        borderBottom: '2px solid #e5e7eb',
+        borderBottom: `2px solid ${colors.border}`,
     };
 
     const tdStyle = {
         padding: '12px 16px',
         fontSize: '14px',
-        borderBottom: '1px solid #e5e7eb',
+        color: colors.text,
+        borderBottom: `1px solid ${colors.border}`,
     };
 
-    const rowEvenStyle = { background: 'white' };
-    const rowOddStyle = { background: '#f9fafb' };
+    const rowEvenStyle = { background: colors.card };
+    const rowOddStyle = { background: colors.bg };
+
+    const inputStyle = {
+        padding: '8px 12px',
+        border: `1px solid ${colors.border}`,
+        borderRadius: '4px',
+        fontSize: '14px',
+        outline: 'none',
+        backgroundColor: colors.card,
+        color: colors.text
+    };
 
     const renderPerformanceTable = () => {
         if (!reportData?.agent_performance) return null;
 
         return (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead style={{ background: '#f9fafb' }}>
+                <thead style={{ background: colors.bg }}>
                     <tr>
                         <th style={thStyle}>Agent</th>
                         <th style={thStyle}>Resolved</th>
@@ -233,23 +249,25 @@ const ReportsPage = () => {
         return (
             <>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '20px' }}>
-                    <div style={{ background: 'white', padding: '16px', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
-                        <h4 style={{ color: '#6b7280', fontSize: '14px' }}>Total Tickets</h4>
-                        <p style={{ fontSize: '24px', fontWeight: 'bold' }}>{reportData.total || 0}</p>
+                    <div style={{ background: colors.card, padding: '16px', borderRadius: '8px', border: `1px solid ${colors.border}` }}>
+                        <h4 style={{ color: colors.textMuted, fontSize: '14px' }}>Total Tickets</h4>
+                        <p style={{ fontSize: '24px', fontWeight: 'bold', color: colors.text }}>{reportData.total || 0}</p>
                     </div>
-                    <div style={{ background: '#f0fdf4', padding: '16px', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
+                    <div style={{ background: colors.bg === '#111827' ? '#064e3b' : '#f0fdf4', padding: '16px', borderRadius: '8px', border: `1px solid ${colors.border}` }}>
                         <h4 style={{ color: '#16a34a', fontSize: '14px' }}>SLA Met</h4>
                         <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#16a34a' }}>{reportData.met || 0}</p>
                     </div>
-                    <div style={{ background: '#fee2e2', padding: '16px', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
+                    <div style={{ background: colors.bg === '#111827' ? '#7f1d1d' : '#fee2e2', padding: '16px', borderRadius: '8px', border: `1px solid ${colors.border}` }}>
                         <h4 style={{ color: '#dc2626', fontSize: '14px' }}>SLA Breached</h4>
                         <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#dc2626' }}>{reportData.breached || 0}</p>
                     </div>
                     <div style={{
-                        background: reportData.compliance >= 90 ? '#f0fdf4' : '#fefce8',
+                        background: reportData.compliance >= 90 
+                            ? (colors.bg === '#111827' ? '#064e3b' : '#f0fdf4') 
+                            : (colors.bg === '#111827' ? '#78350f' : '#fefce8'),
                         padding: '16px',
                         borderRadius: '8px',
-                        boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+                        border: `1px solid ${colors.border}`
                     }}>
                         <h4 style={{ color: reportData.compliance >= 90 ? '#16a34a' : '#ca8a04', fontSize: '14px' }}>Compliance Rate</h4>
                         <p style={{ fontSize: '24px', fontWeight: 'bold', color: reportData.compliance >= 90 ? '#16a34a' : '#ca8a04' }}>
@@ -259,7 +277,7 @@ const ReportsPage = () => {
                 </div>
 
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                    <thead style={{ background: '#f9fafb' }}>
+                    <thead style={{ background: colors.bg }}>
                         <tr>
                             <th style={thStyle}>Priority</th>
                             <th style={thStyle}>Total</th>
@@ -273,8 +291,10 @@ const ReportsPage = () => {
                             <tr key={idx} style={idx % 2 === 0 ? rowEvenStyle : rowOddStyle}>
                                 <td style={tdStyle}><strong>{item.priority}</strong></td>
                                 <td style={tdStyle}>{item.total}</td>
-                                <td style={tdStyle} style={{ ...tdStyle, color: '#16a34a' }}>{item.met}</td>
-                                <td style={tdStyle} style={{ ...tdStyle, color: '#dc2626' }}>{item.breached}</td>
+                                {/* ✅ FIXED: Removed duplicate style tag */}
+                                <td style={{ ...tdStyle, color: '#16a34a' }}>{item.met}</td>
+                                {/* ✅ FIXED: Removed duplicate style tag */}
+                                <td style={{ ...tdStyle, color: '#dc2626' }}>{item.breached}</td>
                                 <td style={tdStyle}>
                                     <span style={{
                                         padding: '4px 8px',
@@ -300,7 +320,7 @@ const ReportsPage = () => {
 
         return (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead style={{ background: '#f9fafb' }}>
+                <thead style={{ background: colors.bg }}>
                     <tr>
                         <th style={thStyle}>Agent</th>
                         <th style={thStyle}>Status</th>
@@ -352,7 +372,7 @@ const ReportsPage = () => {
 
         return (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead style={{ background: '#f9fafb' }}>
+                <thead style={{ background: colors.bg }}>
                     <tr>
                         <th style={thStyle}>Department</th>
                         <th style={thStyle}>Total Tickets</th>
@@ -380,19 +400,19 @@ const ReportsPage = () => {
 
     return (
         <div style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
-            <h1 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '8px' }}>
+            <h1 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '8px', color: colors.text }}>
                 Reports Dashboard
             </h1>
-            <p style={{ color: '#6b7280', marginBottom: '24px' }}>
+            <p style={{ color: colors.textMuted, marginBottom: '24px' }}>
                 Select a report type and filter by date to view detailed analytics.
             </p>
 
             {/* Filters */}
             <div style={{
-                background: 'white',
+                background: colors.card,
                 padding: '20px',
                 borderRadius: '8px',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+                border: `1px solid ${colors.border}`,
                 marginBottom: '24px',
                 display: 'flex',
                 flexWrap: 'wrap',
@@ -400,21 +420,13 @@ const ReportsPage = () => {
                 alignItems: 'end',
             }}>
                 <div style={{ flex: '1', minWidth: '200px' }}>
-                    <label style={{ fontSize: '12px', fontWeight: '500', color: '#6b7280', display: 'block', marginBottom: '4px' }}>
+                    <label style={{ fontSize: '12px', fontWeight: '500', color: colors.textMuted, display: 'block', marginBottom: '4px' }}>
                         Report Type
                     </label>
                     <select
                         value={reportType}
                         onChange={(e) => setReportType(e.target.value)}
-                        style={{
-                            width: '100%',
-                            padding: '8px 12px',
-                            border: '1px solid #d1d5db',
-                            borderRadius: '4px',
-                            fontSize: '14px',
-                            outline: 'none',
-                            background: 'white',
-                        }}
+                        style={{ ...inputStyle, width: '100%' }}
                     >
                         {reportTypes.map((type) => (
                             <option key={type.value} value={type.value}>
@@ -425,7 +437,7 @@ const ReportsPage = () => {
                 </div>
 
                 <div>
-                    <label style={{ fontSize: '12px', fontWeight: '500', color: '#6b7280', display: 'block', marginBottom: '4px' }}>
+                    <label style={{ fontSize: '12px', fontWeight: '500', color: colors.textMuted, display: 'block', marginBottom: '4px' }}>
                         Single Date
                     </label>
                     <input
@@ -433,18 +445,12 @@ const ReportsPage = () => {
                         name="single_date"
                         value={singleDate}
                         onChange={handleDateChange}
-                        style={{
-                            padding: '8px 12px',
-                            border: '1px solid #d1d5db',
-                            borderRadius: '4px',
-                            fontSize: '14px',
-                            outline: 'none',
-                        }}
+                        style={inputStyle}
                     />
                 </div>
 
                 <div>
-                    <label style={{ fontSize: '12px', fontWeight: '500', color: '#6b7280', display: 'block', marginBottom: '4px' }}>
+                    <label style={{ fontSize: '12px', fontWeight: '500', color: colors.textMuted, display: 'block', marginBottom: '4px' }}>
                         From
                     </label>
                     <input
@@ -452,18 +458,12 @@ const ReportsPage = () => {
                         name="start_date"
                         value={dateRange.start_date}
                         onChange={handleDateChange}
-                        style={{
-                            padding: '8px 12px',
-                            border: '1px solid #d1d5db',
-                            borderRadius: '4px',
-                            fontSize: '14px',
-                            outline: 'none',
-                        }}
+                        style={inputStyle}
                     />
                 </div>
 
                 <div>
-                    <label style={{ fontSize: '12px', fontWeight: '500', color: '#6b7280', display: 'block', marginBottom: '4px' }}>
+                    <label style={{ fontSize: '12px', fontWeight: '500', color: colors.textMuted, display: 'block', marginBottom: '4px' }}>
                         To
                     </label>
                     <input
@@ -471,13 +471,7 @@ const ReportsPage = () => {
                         name="end_date"
                         value={dateRange.end_date}
                         onChange={handleDateChange}
-                        style={{
-                            padding: '8px 12px',
-                            border: '1px solid #d1d5db',
-                            borderRadius: '4px',
-                            fontSize: '14px',
-                            outline: 'none',
-                        }}
+                        style={inputStyle}
                     />
                 </div>
 
@@ -500,12 +494,12 @@ const ReportsPage = () => {
                         onClick={clearDates}
                         style={{
                             padding: '8px 16px',
-                            background: '#f3f4f6',
-                            border: '1px solid #d1d5db',
+                            background: colors.bg,
+                            border: `1px solid ${colors.border}`,
                             borderRadius: '4px',
                             cursor: 'pointer',
                             fontSize: '14px',
-                            color: '#4b5563',
+                            color: colors.textMuted,
                         }}
                     >
                         Clear
@@ -514,7 +508,7 @@ const ReportsPage = () => {
             </div>
 
             {loading ? (
-                <div style={{ textAlign: 'center', padding: '40px' }}>
+                <div style={{ textAlign: 'center', padding: '40px', color: colors.text }}>
                     <p>Loading report...</p>
                 </div>
             ) : error ? (
@@ -529,17 +523,17 @@ const ReportsPage = () => {
                     {error}
                 </div>
             ) : reportData ? (
-                <div style={{ background: 'white', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', overflow: 'hidden' }}>
+                <div style={{ background: colors.card, borderRadius: '8px', border: `1px solid ${colors.border}`, overflow: 'hidden' }}>
                     <div style={{
                         padding: '16px 20px',
-                        borderBottom: '1px solid #e5e7eb',
+                        borderBottom: `1px solid ${colors.border}`,
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
                         flexWrap: 'wrap',
                         gap: '12px',
                     }}>
-                        <h2 style={{ fontSize: '18px', fontWeight: '600' }}>
+                        <h2 style={{ fontSize: '18px', fontWeight: '600', color: colors.text }}>
                             {reportTypes.find(t => t.value === reportType)?.label}
                         </h2>
                         <button
@@ -570,7 +564,7 @@ const ReportsPage = () => {
                     </div>
                 </div>
             ) : (
-                <div style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
+                <div style={{ textAlign: 'center', padding: '40px', color: colors.textMuted }}>
                     No data available. Please select a report type.
                 </div>
             )}

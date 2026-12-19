@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
+import api from '../api/axios'; 
 
 const RegisterPage = () => {
     const [formData, setFormData] = useState({
@@ -8,12 +10,27 @@ const RegisterPage = () => {
         email: '',
         password: '',
         confirm_password: '',
-        role: 'User'
+        department: ''
     });
+    const [departments, setDepartments] = useState([]);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
+    
     const navigate = useNavigate();
     const { register } = useAuth();
+
+    // Fetch departments on page load
+    useEffect(() => {
+        const fetchDepts = async () => {
+            try {
+                const res = await api.get('/departments/');
+                setDepartments(res.data);
+            } catch (err) {
+                console.error("Failed to load departments");
+            }
+        };
+        fetchDepts();
+    }, []);
 
     const handleChange = (e) => {
         setFormData({
@@ -35,6 +52,13 @@ const RegisterPage = () => {
 
         const result = await register(formData);
         setLoading(false);
+
+        // Clear passwords from memory
+        setFormData(prev => ({
+            ...prev,
+            password: '',
+            confirm_password: ''
+        }));
 
         if (result.success) {
             navigate('/dashboard');
@@ -102,6 +126,7 @@ const RegisterPage = () => {
                             value={formData.username}
                             onChange={handleChange}
                             required
+                            autoComplete="username"
                             style={{
                                 width: '100%',
                                 padding: '10px 12px',
@@ -124,6 +149,7 @@ const RegisterPage = () => {
                             value={formData.email}
                             onChange={handleChange}
                             required
+                            autoComplete="email"
                             style={{
                                 width: '100%',
                                 padding: '10px 12px',
@@ -146,6 +172,7 @@ const RegisterPage = () => {
                             value={formData.password}
                             onChange={handleChange}
                             required
+                            autoComplete="new-password"
                             style={{
                                 width: '100%',
                                 padding: '10px 12px',
@@ -168,6 +195,7 @@ const RegisterPage = () => {
                             value={formData.confirm_password}
                             onChange={handleChange}
                             required
+                            autoComplete="new-password"
                             style={{
                                 width: '100%',
                                 padding: '10px 12px',
@@ -180,14 +208,16 @@ const RegisterPage = () => {
                         />
                     </div>
 
+                    {/* DEPARTMENT DROPDOWN */}
                     <div style={{ marginBottom: '20px' }}>
                         <label style={{ display: 'block', marginBottom: '4px', fontWeight: '500', fontSize: '14px' }}>
-                            Role
+                            Department
                         </label>
                         <select
-                            name="role"
-                            value={formData.role}
+                            name="department"
+                            value={formData.department}
                             onChange={handleChange}
+                            required
                             style={{
                                 width: '100%',
                                 padding: '10px 12px',
@@ -198,9 +228,12 @@ const RegisterPage = () => {
                                 background: 'white'
                             }}
                         >
-                            <option value="User">User</option>
-                            <option value="Agent">Agent</option>
-                            <option value="Admin">Admin</option>
+                            <option value="">Select your department...</option>
+                            {departments.map(dept => (
+                                <option key={dept.id} value={dept.id}>
+                                    {dept.name}
+                                </option>
+                            ))}
                         </select>
                     </div>
 

@@ -1,7 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import api from '../api/axios';
+import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 
 const PriorityRulesPage = () => {
+    const { user } = useAuth();
+    const { colors } = useTheme();
+    const isAdmin = user?.is_superuser || user?.groups?.includes('Admin');
+
     const [rules, setRules] = useState([]);
     const [categories, setCategories] = useState([]);
     const [types, setTypes] = useState([]);
@@ -103,7 +109,7 @@ const PriorityRulesPage = () => {
 
     if (loading) {
         return (
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', color: colors.text }}>
                 <p>Loading...</p>
             </div>
         );
@@ -112,22 +118,25 @@ const PriorityRulesPage = () => {
     return (
         <div style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <h1 style={{ fontSize: '24px', fontWeight: 'bold' }}>Priority Rules</h1>
-                <button
-                    onClick={handleAdd}
-                    style={{
-                        padding: '10px 20px',
-                        background: '#2563eb',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        fontSize: '14px',
-                        fontWeight: '500',
-                    }}
-                >
-                    + Add Rule
-                </button>
+                <h1 style={{ fontSize: '24px', fontWeight: 'bold', color: colors.text }}>Priority Rules</h1>
+                
+                {isAdmin && (
+                    <button
+                        onClick={handleAdd}
+                        style={{
+                            padding: '10px 20px',
+                            background: '#2563eb',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '4px',
+                            cursor: 'pointer',
+                            fontSize: '14px',
+                            fontWeight: '500',
+                        }}
+                    >
+                        + Add Rule
+                    </button>
+                )}
             </div>
 
             {error && (
@@ -143,37 +152,47 @@ const PriorityRulesPage = () => {
                 </div>
             )}
 
-            <div style={{ background: 'white', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', overflow: 'hidden' }}>
+            <div style={{ background: colors.card, borderRadius: '8px', border: `1px solid ${colors.border}`, overflow: 'hidden' }}>
                 <div style={{ overflowX: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                        <thead style={{ background: '#f9fafb' }}>
+                        <thead style={{ background: colors.bg }}>
                             <tr>
-                                <th style={{ padding: '12px 16px', textAlign: 'left', fontSize: '12px', fontWeight: '500', color: '#6b7280' }}>ID</th>
-                                <th style={{ padding: '12px 16px', textAlign: 'left', fontSize: '12px', fontWeight: '500', color: '#6b7280' }}>Category</th>
-                                <th style={{ padding: '12px 16px', textAlign: 'left', fontSize: '12px', fontWeight: '500', color: '#6b7280' }}>Type</th>
-                                <th style={{ padding: '12px 16px', textAlign: 'left', fontSize: '12px', fontWeight: '500', color: '#6b7280' }}>Keyword</th>
-                                <th style={{ padding: '12px 16px', textAlign: 'left', fontSize: '12px', fontWeight: '500', color: '#6b7280' }}>Priority</th>
-                                <th style={{ padding: '12px 16px', textAlign: 'left', fontSize: '12px', fontWeight: '500', color: '#6b7280' }}>Order</th>
-                                <th style={{ padding: '12px 16px', textAlign: 'left', fontSize: '12px', fontWeight: '500', color: '#6b7280' }}>Status</th>
-                                <th style={{ padding: '12px 16px', textAlign: 'right', fontSize: '12px', fontWeight: '500', color: '#6b7280' }}>Actions</th>
+                                {/* ID column removed */}
+                                <th style={{ padding: '12px 16px', textAlign: 'left', fontSize: '12px', fontWeight: '500', color: colors.textMuted }}>Category</th>
+                                <th style={{ padding: '12px 16px', textAlign: 'left', fontSize: '12px', fontWeight: '500', color: colors.textMuted }}>Type</th>
+                                <th style={{ padding: '12px 16px', textAlign: 'left', fontSize: '12px', fontWeight: '500', color: colors.textMuted }}>Keyword</th>
+                                <th style={{ padding: '12px 16px', textAlign: 'left', fontSize: '12px', fontWeight: '500', color: colors.textMuted }}>Priority</th>
+                                <th style={{ padding: '12px 16px', textAlign: 'left', fontSize: '12px', fontWeight: '500', color: colors.textMuted }}>Order</th>
+                                <th style={{ padding: '12px 16px', textAlign: 'left', fontSize: '12px', fontWeight: '500', color: colors.textMuted }}>Status</th>
+                                <th style={{ padding: '12px 16px', textAlign: 'right', fontSize: '12px', fontWeight: '500', color: colors.textMuted }}>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             {rules.length === 0 ? (
                                 <tr>
-                                    <td colSpan="8" style={{ padding: '24px', textAlign: 'center', color: '#6b7280' }}>
+                                    <td colSpan="7" style={{ padding: '24px', textAlign: 'center', color: colors.textMuted }}>
                                         No priority rules found
                                     </td>
                                 </tr>
                             ) : (
                                 rules.map((rule) => (
-                                    <tr key={rule.id} style={{ borderTop: '1px solid #e5e7eb' }}>
-                                        <td style={{ padding: '12px 16px', fontSize: '14px' }}>{rule.id}</td>
-                                        <td style={{ padding: '12px 16px', fontSize: '14px' }}>{rule.category?.name || 'Any'}</td>
-                                        <td style={{ padding: '12px 16px', fontSize: '14px' }}>{rule.type?.name || 'Any'}</td>
-                                        <td style={{ padding: '12px 16px', fontSize: '14px' }}>{rule.keyword || '-'}</td>
-                                        <td style={{ padding: '12px 16px', fontSize: '14px', textTransform: 'capitalize' }}>{rule.priority}</td>
-                                        <td style={{ padding: '12px 16px', fontSize: '14px' }}>{rule.order}</td>
+                                    <tr key={rule.id} style={{ borderTop: `1px solid ${colors.border}` }}>
+                                        {/* FIX: Use category_name and type_name from serializer */}
+                                        <td style={{ padding: '12px 16px', fontSize: '14px', color: colors.text }}>
+                                            {rule.category_name || 'Any'}
+                                        </td>
+                                        <td style={{ padding: '12px 16px', fontSize: '14px', color: colors.text }}>
+                                            {rule.type_name || 'Any'}
+                                        </td>
+                                        <td style={{ padding: '12px 16px', fontSize: '14px', color: colors.text }}>
+                                            {rule.keyword || '-'}
+                                        </td>
+                                        <td style={{ padding: '12px 16px', fontSize: '14px', textTransform: 'capitalize', color: colors.text }}>
+                                            {rule.priority}
+                                        </td>
+                                        <td style={{ padding: '12px 16px', fontSize: '14px', color: colors.text }}>
+                                            {rule.order}
+                                        </td>
                                         <td style={{ padding: '12px 16px', fontSize: '14px' }}>
                                             <span style={{
                                                 padding: '4px 8px',
@@ -186,29 +205,35 @@ const PriorityRulesPage = () => {
                                             </span>
                                         </td>
                                         <td style={{ padding: '12px 16px', textAlign: 'right', fontSize: '14px' }}>
-                                            <button
-                                                onClick={() => handleEdit(rule)}
-                                                style={{
-                                                    background: 'none',
-                                                    border: 'none',
-                                                    color: '#2563eb',
-                                                    cursor: 'pointer',
-                                                    marginRight: '12px',
-                                                }}
-                                            >
-                                                Edit
-                                            </button>
-                                            <button
-                                                onClick={() => handleDelete(rule)}
-                                                style={{
-                                                    background: 'none',
-                                                    border: 'none',
-                                                    color: '#dc2626',
-                                                    cursor: 'pointer',
-                                                }}
-                                            >
-                                                Delete
-                                            </button>
+                                            {isAdmin ? (
+                                                <>
+                                                    <button
+                                                        onClick={() => handleEdit(rule)}
+                                                        style={{
+                                                            background: 'none',
+                                                            border: 'none',
+                                                            color: '#2563eb',
+                                                            cursor: 'pointer',
+                                                            marginRight: '12px',
+                                                        }}
+                                                    >
+                                                        Edit
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleDelete(rule)}
+                                                        style={{
+                                                            background: 'none',
+                                                            border: 'none',
+                                                            color: '#dc2626',
+                                                            cursor: 'pointer',
+                                                        }}
+                                                    >
+                                                        Delete
+                                                    </button>
+                                                </>
+                                            ) : (
+                                                <span style={{ color: colors.textMuted, fontStyle: 'italic' }}>View Only</span>
+                                            )}
                                         </td>
                                     </tr>
                                 ))
@@ -219,7 +244,7 @@ const PriorityRulesPage = () => {
             </div>
 
             {/* Modal */}
-            {showModal && (
+            {showModal && isAdmin && (
                 <div
                     style={{
                         position: 'fixed',
@@ -237,23 +262,24 @@ const PriorityRulesPage = () => {
                 >
                     <div
                         style={{
-                            background: 'white',
+                            background: colors.card,
                             borderRadius: '8px',
                             padding: '24px',
                             maxWidth: '500px',
                             width: '90%',
                             maxHeight: '90vh',
                             overflow: 'auto',
+                            border: `1px solid ${colors.border}`,
                         }}
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <h2 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '16px' }}>
+                        <h2 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '16px', color: colors.text }}>
                             {editingRule ? 'Edit Priority Rule' : 'Add Priority Rule'}
                         </h2>
                         <form onSubmit={handleSubmit}>
                             <div style={{ marginBottom: '16px' }}>
-                                <label style={{ display: 'block', marginBottom: '4px', fontWeight: '500' }}>
-                                    Category <span style={{ color: '#6b7280', fontSize: '12px' }}>(Optional)</span>
+                                <label style={{ display: 'block', marginBottom: '4px', fontWeight: '500', color: colors.text }}>
+                                    Category <span style={{ color: colors.textMuted, fontSize: '12px' }}>(Optional)</span>
                                 </label>
                                 <select
                                     value={formData.category}
@@ -261,11 +287,12 @@ const PriorityRulesPage = () => {
                                     style={{
                                         width: '100%',
                                         padding: '8px 12px',
-                                        border: '1px solid #d1d5db',
+                                        border: `1px solid ${colors.border}`,
                                         borderRadius: '4px',
                                         fontSize: '14px',
                                         outline: 'none',
-                                        background: 'white',
+                                        background: colors.bg,
+                                        color: colors.text,
                                     }}
                                 >
                                     <option value="">Any Category</option>
@@ -278,8 +305,8 @@ const PriorityRulesPage = () => {
                             </div>
 
                             <div style={{ marginBottom: '16px' }}>
-                                <label style={{ display: 'block', marginBottom: '4px', fontWeight: '500' }}>
-                                    Type <span style={{ color: '#6b7280', fontSize: '12px' }}>(Optional)</span>
+                                <label style={{ display: 'block', marginBottom: '4px', fontWeight: '500', color: colors.text }}>
+                                    Type <span style={{ color: colors.textMuted, fontSize: '12px' }}>(Optional)</span>
                                 </label>
                                 <select
                                     value={formData.type}
@@ -287,11 +314,12 @@ const PriorityRulesPage = () => {
                                     style={{
                                         width: '100%',
                                         padding: '8px 12px',
-                                        border: '1px solid #d1d5db',
+                                        border: `1px solid ${colors.border}`,
                                         borderRadius: '4px',
                                         fontSize: '14px',
                                         outline: 'none',
-                                        background: 'white',
+                                        background: colors.bg,
+                                        color: colors.text,
                                     }}
                                 >
                                     <option value="">Any Type</option>
@@ -304,8 +332,8 @@ const PriorityRulesPage = () => {
                             </div>
 
                             <div style={{ marginBottom: '16px' }}>
-                                <label style={{ display: 'block', marginBottom: '4px', fontWeight: '500' }}>
-                                    Keyword <span style={{ color: '#6b7280', fontSize: '12px' }}>(Optional)</span>
+                                <label style={{ display: 'block', marginBottom: '4px', fontWeight: '500', color: colors.text }}>
+                                    Keyword <span style={{ color: colors.textMuted, fontSize: '12px' }}>(Optional)</span>
                                 </label>
                                 <input
                                     type="text"
@@ -315,16 +343,18 @@ const PriorityRulesPage = () => {
                                     style={{
                                         width: '100%',
                                         padding: '8px 12px',
-                                        border: '1px solid #d1d5db',
+                                        border: `1px solid ${colors.border}`,
                                         borderRadius: '4px',
                                         fontSize: '14px',
                                         outline: 'none',
+                                        background: colors.bg,
+                                        color: colors.text,
                                     }}
                                 />
                             </div>
 
                             <div style={{ marginBottom: '16px' }}>
-                                <label style={{ display: 'block', marginBottom: '4px', fontWeight: '500' }}>
+                                <label style={{ display: 'block', marginBottom: '4px', fontWeight: '500', color: colors.text }}>
                                     Priority
                                 </label>
                                 <select
@@ -333,11 +363,12 @@ const PriorityRulesPage = () => {
                                     style={{
                                         width: '100%',
                                         padding: '8px 12px',
-                                        border: '1px solid #d1d5db',
+                                        border: `1px solid ${colors.border}`,
                                         borderRadius: '4px',
                                         fontSize: '14px',
                                         outline: 'none',
-                                        background: 'white',
+                                        background: colors.bg,
+                                        color: colors.text,
                                     }}
                                 >
                                     <option value="low">Low</option>
@@ -348,7 +379,7 @@ const PriorityRulesPage = () => {
                             </div>
 
                             <div style={{ marginBottom: '16px' }}>
-                                <label style={{ display: 'block', marginBottom: '4px', fontWeight: '500' }}>
+                                <label style={{ display: 'block', marginBottom: '4px', fontWeight: '500', color: colors.text }}>
                                     Order
                                 </label>
                                 <input
@@ -358,19 +389,21 @@ const PriorityRulesPage = () => {
                                     style={{
                                         width: '100%',
                                         padding: '8px 12px',
-                                        border: '1px solid #d1d5db',
+                                        border: `1px solid ${colors.border}`,
                                         borderRadius: '4px',
                                         fontSize: '14px',
                                         outline: 'none',
+                                        background: colors.bg,
+                                        color: colors.text,
                                     }}
                                 />
-                                <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '4px' }}>
+                                <div style={{ fontSize: '12px', color: colors.textMuted, marginTop: '4px' }}>
                                     Lower numbers are checked first
                                 </div>
                             </div>
 
                             <div style={{ marginBottom: '16px' }}>
-                                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: colors.text }}>
                                     <input
                                         type="checkbox"
                                         checked={formData.is_active}
@@ -387,9 +420,10 @@ const PriorityRulesPage = () => {
                                     style={{
                                         padding: '8px 16px',
                                         background: 'none',
-                                        border: '1px solid #d1d5db',
+                                        border: `1px solid ${colors.border}`,
                                         borderRadius: '4px',
                                         cursor: 'pointer',
+                                        color: colors.text,
                                     }}
                                 >
                                     Cancel

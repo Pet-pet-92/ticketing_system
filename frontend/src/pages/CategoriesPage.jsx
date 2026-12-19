@@ -1,8 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import DataTable from '../components/common/DataTable';
 import api from '../api/axios';
+import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 
 const CategoriesPage = () => {
+    const { user } = useAuth();
+    const { colors } = useTheme();
+    const isAdmin = user?.is_superuser || user?.groups?.includes('Admin');
+
     const [categories, setCategories] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -64,8 +70,8 @@ const CategoriesPage = () => {
         }
     };
 
+    // ✅ ID column removed
     const columns = [
-        { key: 'id', label: 'ID' },
         { key: 'name', label: 'Name' },
         { key: 'description', label: 'Description' },
         {
@@ -95,21 +101,17 @@ const CategoriesPage = () => {
                 columns={columns}
                 loading={loading}
                 error={error}
-                onAdd={handleAdd}
-                onEdit={handleEdit}
-                onDelete={handleDelete}
+                onAdd={isAdmin ? handleAdd : undefined}
+                onEdit={isAdmin ? handleEdit : undefined}
+                onDelete={isAdmin ? handleDelete : undefined}
                 addButtonText="Add Category"
             />
 
-            {/* Modal */}
-            {showModal && (
+            {showModal && isAdmin && (
                 <div
                     style={{
                         position: 'fixed',
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
+                        top: 0, left: 0, right: 0, bottom: 0,
                         backgroundColor: 'rgba(0,0,0,0.5)',
                         display: 'flex',
                         alignItems: 'center',
@@ -120,22 +122,23 @@ const CategoriesPage = () => {
                 >
                     <div
                         style={{
-                            background: 'white',
+                            background: colors.card,
                             borderRadius: '8px',
                             padding: '24px',
                             maxWidth: '500px',
                             width: '90%',
                             maxHeight: '90vh',
                             overflow: 'auto',
+                            border: `1px solid ${colors.border}`,
                         }}
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <h2 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '16px' }}>
+                        <h2 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '16px', color: colors.text }}>
                             {editingCategory ? 'Edit Category' : 'Add Category'}
                         </h2>
                         <form onSubmit={handleSubmit}>
                             <div style={{ marginBottom: '16px' }}>
-                                <label style={{ display: 'block', marginBottom: '4px', fontWeight: '500' }}>
+                                <label style={{ display: 'block', marginBottom: '4px', fontWeight: '500', color: colors.text }}>
                                     Name
                                 </label>
                                 <input
@@ -146,15 +149,17 @@ const CategoriesPage = () => {
                                     style={{
                                         width: '100%',
                                         padding: '8px 12px',
-                                        border: '1px solid #d1d5db',
+                                        border: `1px solid ${colors.border}`,
                                         borderRadius: '4px',
                                         fontSize: '14px',
                                         outline: 'none',
+                                        background: colors.bg,
+                                        color: colors.text,
                                     }}
                                 />
                             </div>
                             <div style={{ marginBottom: '16px' }}>
-                                <label style={{ display: 'block', marginBottom: '4px', fontWeight: '500' }}>
+                                <label style={{ display: 'block', marginBottom: '4px', fontWeight: '500', color: colors.text }}>
                                     Description
                                 </label>
                                 <textarea
@@ -163,12 +168,14 @@ const CategoriesPage = () => {
                                     style={{
                                         width: '100%',
                                         padding: '8px 12px',
-                                        border: '1px solid #d1d5db',
+                                        border: `1px solid ${colors.border}`,
                                         borderRadius: '4px',
                                         fontSize: '14px',
                                         outline: 'none',
                                         resize: 'vertical',
                                         minHeight: '80px',
+                                        background: colors.bg,
+                                        color: colors.text,
                                     }}
                                 />
                             </div>
@@ -179,9 +186,10 @@ const CategoriesPage = () => {
                                     style={{
                                         padding: '8px 16px',
                                         background: 'none',
-                                        border: '1px solid #d1d5db',
+                                        border: `1px solid ${colors.border}`,
                                         borderRadius: '4px',
                                         cursor: 'pointer',
+                                        color: colors.text,
                                     }}
                                 >
                                     Cancel

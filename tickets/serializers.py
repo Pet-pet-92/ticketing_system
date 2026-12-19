@@ -1,17 +1,44 @@
 from rest_framework import serializers
 from .models import (
     Ticket, TicketComment, TicketCategory, TicketType, 
-    Department, PriorityRule, SLA
+    Department, PriorityRule, SLA, TicketAttachment
 )
 from django.contrib.auth.models import User, Group, Permission
 
 
+# ============================================
+# TICKET ATTACHMENT SERIALIZER
+# ============================================
+class TicketAttachmentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TicketAttachment
+        fields = ['id', 'file', 'filename', 'file_size']
+
+
+# ============================================
+# TICKET COMMENT SERIALIZER 
+# ============================================
 class TicketCommentSerializer(serializers.ModelSerializer):
-    user = serializers.StringRelatedField()
+    # Send the username as a string
+    user_name = serializers.ReadOnlyField(source='user.username')
+    # Send the user ID so React knows who sent it
+    user_id = serializers.ReadOnlyField(source='user.id')
+    # Send the role so React can style Agent vs User messages
+    user_role = serializers.SerializerMethodField()
+    
+    # NEW: Pull attachments for this comment
+    attachments = TicketAttachmentSerializer(many=True, read_only=True)
     
     class Meta:
         model = TicketComment
-        fields = ['id', 'user', 'comment', 'created_at']
+        fields = ['id', 'ticket', 'user_id', 'user_name', 'user_role', 'comment', 'created_at', 'attachments']
+        read_only_fields = ['id', 'ticket', 'user_id', 'user_name', 'user_role', 'created_at']
+
+    def get_user_role(self, obj):
+        """Determine if the commenter is an Agent or a User"""
+        if obj.user.is_staff or obj.user.groups.filter(name='Support_Agent').exists():
+            return 'Agent'
+        return 'User'
 
 
 class TicketCategorySerializer(serializers.ModelSerializer):
@@ -81,6 +108,9 @@ class TicketSerializer(serializers.ModelSerializer):
     
     is_open = serializers.SerializerMethodField()
     comment_count = serializers.SerializerMethodField()
+    
+    # NEW: Dynamic SLA Calculation
+    sla_info = serializers.ReadOnlyField(source='get_sla_status')
 
     class Meta:
         model = Ticket
@@ -91,7 +121,8 @@ class TicketSerializer(serializers.ModelSerializer):
             'assigned_to',     
             'created_at', 'updated_at', 'resolved_at',
             'is_open',           
-            'comment_count',     
+            'comment_count',
+            'sla_info', # <-- Added here
         ]
         read_only_fields = [
             'ticket_number', 'created_by', 'assigned_to',
@@ -113,12 +144,16 @@ class UserSerializer(serializers.ModelSerializer):
     role = serializers.SerializerMethodField()
     groups = serializers.StringRelatedField(many=True)
     
+    department_id = serializers.IntegerField(source='profile.department.id', read_only=True)
+    department_name = serializers.CharField(source='profile.department.name', read_only=True)
+    
     class Meta:
         model = User
         fields = [
             'id', 'username', 'email', 'first_name', 'last_name',
             'is_active', 'is_staff', 'is_superuser',
-            'role', 'groups', 'date_joined', 'last_login'
+            'role', 'groups', 'date_joined', 'last_login',
+            'department_id', 'department_name' 
         ]
         read_only_fields = ['date_joined', 'last_login']
     
@@ -131,7 +166,7 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 # ============================================
-# USER CREATE/UPDATE SERIALIZER (UPDATED)
+# USER CREATE/UPDATE SERIALIZER
 # ============================================
 class UserCreateSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, required=False, allow_blank=True)
@@ -155,21 +190,15 @@ class UserCreateSerializer(serializers.ModelSerializer):
         if password:
             user.set_password(password)
         else:
-            # Set a temporary password if none provided (shouldn't happen for create)
             user.set_password('TemporaryPass123!')
         user.save()
-        
-        # Assign role
         self._assign_role(user, role)
-        
         return user
     
     def update(self, instance, validated_data):
-        # Extract role and password
         role = validated_data.pop('role', None)
         password = validated_data.pop('password', None)
         
-        # Update user fields
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
         
@@ -178,15 +207,12 @@ class UserCreateSerializer(serializers.ModelSerializer):
         
         instance.save()
         
-        # Handle role update if provided
         if role:
             self._assign_role(instance, role)
         
         return instance
     
     def _assign_role(self, user, role):
-        """Helper to assign role to user"""
-        # Remove from all groups
         user.groups.clear()
         
         if role == 'Admin':

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import api from '../api/axios';
 import TicketComments from '../components/tickets/TicketComments';
 import TicketReassign from '../components/tickets/TicketReassign';
@@ -12,6 +13,7 @@ const TicketDetailPage = () => {
     const [ticket, setTicket] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [updatingPriority, setUpdatingPriority] = useState(false);
 
     const isAdmin = user?.is_superuser || user?.groups?.includes('Admin');
     const isAgent = user?.groups?.includes('Support_Agent') || user?.is_staff;
@@ -41,6 +43,51 @@ const TicketDetailPage = () => {
         }
     };
 
+    const handlePriorityChange = async (newPriority) => {
+        setUpdatingPriority(true);
+        try {
+            await api.post(`/tickets/${id}/update_priority/`, { priority: newPriority });
+            fetchTicket(); // Refresh the ticket data (SLA deadlines will update too)
+        } catch (err) {
+            setError('Failed to update priority');
+        } finally {
+            setUpdatingPriority(false);
+        }
+    };
+
+    // Helper function to render SLA Badges
+    const renderSlaBadge = (status) => {
+        if (!status || status === 'N/A') return <span style={{ color: '#9ca3af' }}>N/A</span>;
+
+        let bgColor, textColor;
+        if (status === 'Met') {
+            bgColor = '#dcfce7'; // Light green
+            textColor = '#166534'; // Dark green
+        } else if (status === 'Breached') {
+            bgColor = '#fee2e2'; // Light red
+            textColor = '#991b1b'; // Dark red
+        } else {
+            bgColor = '#fef3c7'; // Light yellow (Active)
+            textColor = '#92400e'; // Dark yellow
+        }
+
+        return (
+            <span style={{
+                padding: '4px 10px',
+                borderRadius: '9999px',
+                fontSize: '11px',
+                fontWeight: '600',
+                backgroundColor: bgColor,
+                color: textColor,
+                display: 'inline-block',
+                textAlign: 'center',
+                minWidth: '60px'
+            }}>
+                {status}
+            </span>
+        );
+    };
+
     if (loading) {
         return (
             <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
@@ -54,7 +101,7 @@ const TicketDetailPage = () => {
             <div style={{ padding: '24px', textAlign: 'center' }}>
                 <p style={{ color: '#dc2626' }}>{error || 'Ticket not found'}</p>
                 <button
-                    onClick={() => navigate('/tickets')}
+                    onClick={() => navigate('/dashboard')}
                     style={{
                         padding: '8px 16px',
                         background: '#2563eb',
@@ -65,7 +112,7 @@ const TicketDetailPage = () => {
                         marginTop: '16px',
                     }}
                 >
-                    Back to Tickets
+                    Back to Dashboard
                 </button>
             </div>
         );
@@ -75,7 +122,7 @@ const TicketDetailPage = () => {
         <div style={{ padding: '24px', maxWidth: '900px', margin: '0 auto' }}>
             {/* Back button */}
             <button
-                onClick={() => navigate('/tickets')}
+                onClick={() => navigate('/dashboard')}
                 style={{
                     background: 'none',
                     border: 'none',
@@ -85,7 +132,7 @@ const TicketDetailPage = () => {
                     marginBottom: '16px',
                 }}
             >
-                ← Back to Tickets
+                ← Back to Dashboard
             </button>
 
             {/* Ticket Header */}
@@ -125,15 +172,42 @@ const TicketDetailPage = () => {
 
             {/* Ticket Details */}
             <div style={{ background: 'white', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', padding: '20px', marginBottom: '24px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                    <div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+                    <div style={{ gridColumn: '1 / -1' }}>
                         <h4 style={{ fontSize: '12px', color: '#6b7280', textTransform: 'uppercase' }}>Description</h4>
                         <p style={{ marginTop: '4px' }}>{ticket.description}</p>
                     </div>
+                    
+                    {/* UPDATED PRIORITY SECTION */}
                     <div>
                         <h4 style={{ fontSize: '12px', color: '#6b7280', textTransform: 'uppercase' }}>Priority</h4>
-                        <p style={{ marginTop: '4px', textTransform: 'capitalize' }}>{ticket.priority}</p>
+                        {(isAgent || isAdmin) ? (
+                            <select
+                                value={ticket.priority}
+                                onChange={(e) => handlePriorityChange(e.target.value)}
+                                disabled={updatingPriority}
+                                style={{
+                                    marginTop: '6px',
+                                    padding: '6px 12px',
+                                    borderRadius: '4px',
+                                    border: '1px solid #d1d5db',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    textTransform: 'capitalize',
+                                    backgroundColor: updatingPriority ? '#f3f4f6' : 'white',
+                                    cursor: updatingPriority ? 'not-allowed' : 'pointer'
+                                }}
+                            >
+                                <option value="low">Low</option>
+                                <option value="medium">Medium</option>
+                                <option value="high">High</option>
+                                <option value="critical">Critical</option>
+                            </select>
+                        ) : (
+                            <p style={{ marginTop: '4px', textTransform: 'capitalize', fontWeight: '500' }}>{ticket.priority}</p>
+                        )}
                     </div>
+
                     <div>
                         <h4 style={{ fontSize: '12px', color: '#6b7280', textTransform: 'uppercase' }}>Category</h4>
                         <p style={{ marginTop: '4px' }}>{ticket.category_name || 'N/A'}</p>
@@ -146,15 +220,28 @@ const TicketDetailPage = () => {
                         <h4 style={{ fontSize: '12px', color: '#6b7280', textTransform: 'uppercase' }}>Assigned To</h4>
                         <p style={{ marginTop: '4px' }}>{ticket.assigned_to || 'Unassigned'}</p>
                     </div>
-                    <div>
-                        <h4 style={{ fontSize: '12px', color: '#6b7280', textTransform: 'uppercase' }}>SLA Status</h4>
-                        <p style={{ marginTop: '4px' }}>{ticket.sla_status || 'N/A'}</p>
+                    
+                    {/* SLA SECTION */}
+                    <div style={{ gridColumn: '1 / -1', background: '#f8fafc', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                        <h4 style={{ fontSize: '12px', color: '#475569', textTransform: 'uppercase', marginBottom: '12px', fontWeight: 'bold' }}>
+                            Service Level Agreement (SLA)
+                        </h4>
+                        <div style={{ display: 'flex', gap: '32px' }}>
+                            <div>
+                                <span style={{ fontSize: '12px', color: '#64748b', display: 'block', marginBottom: '6px' }}>First Response</span>
+                                {renderSlaBadge(ticket.sla_info?.response_status)}
+                            </div>
+                            <div>
+                                <span style={{ fontSize: '12px', color: '#64748b', display: 'block', marginBottom: '6px' }}>Resolution</span>
+                                {renderSlaBadge(ticket.sla_info?.resolution_status)}
+                            </div>
+                        </div>
                     </div>
                 </div>
 
                 {/* Status Update (Agents only) */}
                 {(isAgent || isAdmin) && (
-                    <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #e5e7eb' }}>
+                    <div style={{ marginTop: '24px', paddingTop: '16px', borderTop: '1px solid #e5e7eb' }}>
                         <h4 style={{ fontSize: '12px', color: '#6b7280', textTransform: 'uppercase', marginBottom: '8px' }}>
                             Update Status
                         </h4>

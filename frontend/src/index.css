@@ -45,3 +45,95 @@ textarea:focus {
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1) !important;
     outline: none !important;
 }
+
+/* ============================================
+   DARK MODE GLOBAL OVERRIDES
+   ============================================ */
+
+body.dark-mode {
+    background-color: #111827;
+    color: #f9fafb;
+}
+
+/* ── Dark text → Light text ──────────────────
+   Matches main text colors used inline:
+   #111827, #1f2937, #374151, #4b5563
+   Uses " color:" (space before color) so it does NOT
+   accidentally match "background-color:" or "border-color:" */
+body.dark-mode [style*=" color: rgb(17, 24, 39)"],
+body.dark-mode [style*=" color: rgb(31, 41, 55)"],
+body.dark-mode [style*=" color: rgb(55, 65, 81)"],
+body.dark-mode [style*=" color: rgb(75, 85, 99)"],
+body.dark-mode [style^="color: rgb(17, 24, 39)"],
+body.dark-mode [style^="color: rgb(31, 41, 55)"],
+body.dark-mode [style^="color: rgb(55, 65, 81)"],
+body.dark-mode [style^="color: rgb(75, 85, 99)"] {
+    color: #f9fafb !important;
+}
+
+/* ── Muted gray text → lighter gray ──────────
+   #6b7280 and #9ca3af */
+body.dark-mode [style*=" color: rgb(107, 114, 128)"],
+body.dark-mode [style*=" color: rgb(156, 163, 175)"],
+body.dark-mode [style^="color: rgb(107, 114, 128)"],
+body.dark-mode [style^="color: rgb(156, 163, 175)"] {
+    color: #9ca3af !important;
+}
+
+/* ── White backgrounds → dark card ───────────
+   Covers 'white' / '#fff' / rgb(255,255,255) */
+body.dark-mode [style*="background-color: rgb(255, 255, 255)"],
+body.dark-mode [style*="background-color: white"],
+body.dark-mode [style*="background: white"],
+body.dark-mode [style*="background: #fff"],
+body.dark-mode [style*="background-color: #fff"] {
+    background-color: #1f2937 !important;
+}
+
+/* ── Light gray page backgrounds → dark ──────
+   #f3f4f6 and #f9fafb */
+body.dark-mode [style*="background-color: rgb(243, 244, 246)"],
+body.dark-mode [style*="background-color: rgb(249, 250, 251)"],
+body.dark-mode [style*="background: #f3f4f6"],
+body.dark-mode [style*="background: #f9fafb"],
+body.dark-mode [style*="background-color: #f3f4f6"],
+body.dark-mode [style*="background-color: #f9fafb"] {
+    background-color: #111827 !important;
+}
+
+/* ── Light borders → dark borders ────────────
+   #e5e7eb and #d1d5db */
+body.dark-mode [style*="1px solid rgb(229, 231, 235)"],
+body.dark-mode [style*="1px solid #e5e7eb"],
+body.dark-mode [style*="1px solid rgb(209, 213, 219)"],
+body.dark-mode [style*="1px solid #d1d5db"] {
+    border-color: #374151 !important;
+}
+
+/* ── Table headers ─────────────────────────── */
+body.dark-mode thead {
+    background-color: #111827 !important;
+}
+
+body.dark-mode thead th {
+    color: #9ca3af !important;
+}
+
+/* ── Form inputs ───────────────────────────── */
+body.dark-mode input,
+body.dark-mode select,
+body.dark-mode textarea {
+    background-color: #1f2937 !important;
+    color: #f9fafb !important;
+    border-color: #374151 !important;
+}
+
+body.dark-mode input::placeholder,
+body.dark-mode textarea::placeholder {
+    color: #6b7280 !important;
+}
+
+/* ── Default links ─────────────────────────── */
+body.dark-mode a {
+    color: #60a5fa;
+}
